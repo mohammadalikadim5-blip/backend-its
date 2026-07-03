@@ -52,6 +52,9 @@ public class AdminSeedService
         
         // Ensure regular user boundaries logically exist to attach histories towards
         await SeedNormalUsersAsync(cancellationToken);
+
+        // Accounts promised by the Team 6 handoff sheet (mini app + /admin portal)
+        await SeedHandoffAccountsAsync(cancellationToken);
         
         // Create full timeline events utilizing the users + menus
         await SeedDemoOrderHistoryAsync(cancellationToken);
@@ -354,6 +357,81 @@ public class AdminSeedService
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedHandoffAccountsAsync(CancellationToken cancellationToken)
+    {
+        // Credentials published in the Team 6 handoff sheet. The /admin portal signs in
+        // through POST /api/auth/login, so it needs a real Admin user account; the mini app
+        // demo user is a normal customer.
+        await UpsertAccountAsync(
+            Guid.Parse("00000000-0000-0000-0000-000000000013"),
+            fullName: "Portal Admin",
+            username: "admin",
+            phoneNumber: "9647800000900",
+            password: "adminadmin",
+            role: UserRole.Admin,
+            cancellationToken);
+
+        await UpsertAccountAsync(
+            Guid.Parse("44444444-4444-4444-4444-000000000001"),
+            fullName: "Karam",
+            username: "karam",
+            phoneNumber: "9647800000901",
+            password: "karam_iraq",
+            role: UserRole.User,
+            cancellationToken);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task UpsertAccountAsync(
+        Guid id,
+        string fullName,
+        string username,
+        string phoneNumber,
+        string password,
+        UserRole role,
+        CancellationToken cancellationToken)
+    {
+        var nowUtc = DateTime.UtcNow;
+
+        // Username and PhoneNumber are unique — match on any of the keys so re-runs update
+        // in place instead of violating an index.
+        var user = await _dbContext.UserAccounts
+                .FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
+            ?? await _dbContext.UserAccounts
+                .FirstOrDefaultAsync(u => u.Username == username, cancellationToken)
+            ?? await _dbContext.UserAccounts
+                .FirstOrDefaultAsync(u => u.PhoneNumber == phoneNumber, cancellationToken);
+
+        if (user is null)
+        {
+            _dbContext.UserAccounts.Add(new UserAccount
+            {
+                Id = id,
+                FullName = fullName,
+                Username = username,
+                PhoneNumber = phoneNumber,
+                PasswordHash = _passwordHashService.HashPassword(password),
+                Role = role,
+                IsActive = true,
+                IsPhoneVerified = true,
+                CreatedAtUtc = nowUtc,
+                UpdatedAtUtc = nowUtc
+            });
+        }
+        else
+        {
+            user.FullName = fullName;
+            user.Username = username;
+            user.PhoneNumber = phoneNumber;
+            user.PasswordHash = _passwordHashService.HashPassword(password);
+            user.Role = role;
+            user.IsActive = true;
+            user.IsPhoneVerified = true;
+            user.UpdatedAtUtc = nowUtc;
+        }
     }
 
     private async Task SeedDemoOrderHistoryAsync(CancellationToken cancellationToken)
