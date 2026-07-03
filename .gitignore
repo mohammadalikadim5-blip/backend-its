@@ -1,0 +1,49 @@
+# ======================
+# BUILD
+# ======================
+**/bin/
+**/obj/
+.buildtemp/
+**/DataProtectionKeys/
+
+# ======================
+# LOGS
+# ======================
+*.log
+
+# ======================
+# ENV / CONFIG
+# ======================
+**/appsettings.Development.json
+.env
+.env.*
+
+# ======================
+# IDE
+# ======================
+.vs/
+.vscode/
+.idea/
+
+# ======================
+# SPEC KIT (مهم 🔥)
+# ======================
+.specify/
+specs/
+.cursor/
+.claude/
+
+# ======================
+# NOT PART OF backend-its
+# ======================
+frontend/
+docker
+
+# ======================
+# DOCS (نخلي بس README)
+# ======================
+*.md
+!README.md
+
+# CI of old repo (not used; Render deploys via Dockerfile)
+.github/
